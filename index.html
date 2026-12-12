@@ -7,18 +7,25 @@
   <title>Little Focus · 待办与番茄钟</title>
   <style>
     :root {
-      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
-      color: #30312e;
-      background: #f7f7f2;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      color-scheme: light;
+      color: var(--ink);
+      background: var(--background);
       font-synthesis: none;
+      --background: #f7f7f2;
       --surface: #fffefa;
       --ink: #30312e;
-      --muted: #84867c;
+      --muted: #696b61;
       --line: #e9eae2;
+      --control-line: #818575;
       --accent: #586b48;
       --accent-soft: #eef2e7;
       --timer: #f0ede5;
-      --danger: #b24d43;
+      --primary: #586b48;
+      --on-primary: #ffffff;
+      --primary-hover: #60754f;
+      --danger: #a52b2b;
+      --danger-soft: #fceeee;
       --shadow: 0 8px 32px #363c2305;
     }
     * { box-sizing: border-box; }
@@ -26,38 +33,41 @@
     button, input, select, textarea { font: inherit; }
     button, select { cursor: pointer; }
     button { color: inherit; }
-    button:disabled, select:disabled { cursor: not-allowed; opacity: .45; }
+    button:disabled, select:disabled, input:disabled { cursor: not-allowed; color: var(--muted); opacity: 1; }
+    button:disabled { background: var(--timer); }
+    select, input[type="date"] { color-scheme: inherit; }
+    select option, select optgroup { background: var(--surface); color: var(--ink); }
+    button:hover:not(:disabled), .backup-controls label:hover { background-color: var(--timer); }
     button { -webkit-tap-highlight-color: transparent; }
     button, input, select, textarea { outline-offset: 4px; accent-color: var(--accent); }
     :focus-visible { outline: 2px solid var(--accent); }
-    button { transition: background .18s, transform .18s, opacity .18s; }
-    button:active:not(:disabled) { transform: scale(.97); }
-    main { width: min(480px, calc(100% - 36px)); margin: 64px auto 36px; }
-    .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 2px; }
-    .brand-icon { width: 22px; height: 22px; }
-    .heading { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
-    h1 { font-size: clamp(24px, 6vw, 32px); letter-spacing: -1.2px; font-weight: 650; line-height: 1.25; margin: 0; }
+    button { transition: background-color .16s ease-out, color .16s ease-out; }
+    main { width: min(520px, calc(100% - 40px)); margin: 56px auto 40px; }
+    .heading { display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: clamp(24px, 6vw, 30px); letter-spacing: -.03em; font-weight: 600; line-height: 1.4; margin: 0; text-wrap: balance; }
     .date { color: var(--muted); font-size: 12px; }
-    .subtitle { color: var(--muted); margin: 10px 0 28px; font-size: 14px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
-    .tasks-card { padding: 21px 22px 10px; }
+    .subtitle { color: var(--muted); margin: 8px 0 32px; font-size: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+    .tasks-card { padding: 0 0 8px; background: transparent; border: 0; border-radius: 0; }
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     h2 { font-size: 15px; font-weight: 650; margin: 0; }
     .count { color: var(--muted); font-size: 12px; }
+    .task-filters { display: flex; gap: 6px; margin-top: 14px; }
+    .task-filters button { flex: 1; min-height: 40px; border: 0; border-radius: 8px; padding: 6px; background: transparent; color: var(--muted); font-size: 13px; }
+    .task-filters button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     .add-form { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin-top: 14px; padding-bottom: 13px; }
     .add-form input { min-width: 0; flex: 1; border: 0; background: transparent; color: var(--ink); padding: 8px 0; font-size: 14px; }
-    input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
+    input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
     .add-btn { width: 34px; height: 34px; align-self: center; background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 10px; font-size: 24px; line-height: 1; }
     .add-btn:hover { background: var(--line); }
     .task-list { list-style: none; margin: 0; padding: 4px 0; }
-    .task { animation: appear .25s ease both; }
     .task + .task { border-top: 1px solid var(--line); }
     .task-row, .step-row { display: flex; align-items: center; gap: 11px; min-height: 62px; }
     .completion { display: grid; place-items: center; position: relative; flex: 0 0 23px; min-height: 34px; cursor: pointer; }
     .completion input { position: absolute; width: 22px; height: 22px; opacity: 0; margin: 0; cursor: pointer; }
-    .check { display: grid; place-items: center; flex: 0 0 21px; height: 21px; border: 1.5px solid #c9cebf; border-radius: 7px; transition: background .25s, border-color .25s, transform .25s; }
+    .check { display: grid; place-items: center; flex: 0 0 21px; height: 21px; border: 1.5px solid var(--control-line); border-radius: 7px; transition: background .25s, border-color .25s, transform .25s; }
     .check svg { width: 14px; fill: none; stroke: var(--surface); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset .28s .06s; }
-    .completion input:checked + .check { background: var(--accent); border-color: var(--accent); animation: check-pop .3s ease; }
+    .completion input:checked + .check { background: var(--accent); border-color: var(--accent); }
     .completion input:checked + .check svg { stroke-dashoffset: 0; }
     .completion input:focus-visible + .check { outline: 2px solid var(--accent); outline-offset: 4px; }
     .task-text { min-width: 0; overflow-wrap: anywhere; font-size: 14px; transition: color .25s; text-decoration: line-through transparent; text-decoration-thickness: 1px; }
@@ -68,82 +78,104 @@
     .task-progress { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
     .chevron { width: 12px; height: 12px; flex-shrink: 0; fill: none; stroke: var(--muted); stroke-width: 1.5; transition: transform .2s; }
     .task-title[aria-expanded="true"] .chevron { transform: rotate(90deg); }
-    .task-panel { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); animation: appear .2s ease; }
+    .task-panel { margin: 0 0 16px 34px; border-top: 1px solid var(--line); padding: 14px 0 0; }
     .panel-heading { color: var(--muted); font-size: 11px; font-weight: 600; margin: 0; }
     .step-list { list-style: none; padding: 0; margin: 4px 0 0; }
     .step + .step { border-top: 1px solid var(--line); }
     .step-row { min-height: 46px; gap: 8px; }
     .step-row > .task-text { flex: 1; font-size: 13px; }
+    .deadline-status { display: block; font-size: 11px; color: var(--muted); }
+    .deadline-status.is-today { color: var(--accent); }
+    .deadline-status.is-overdue { color: var(--danger); }
+    .deadline-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .deadline-input { min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 4px 7px; background: transparent; color: var(--ink); }
+    .deadline-clear { border: 0; border-radius: 7px; padding: 4px 7px; background: transparent; color: var(--muted); font-size: 11px; }
     .step .check { width: 18px; height: 18px; border-radius: 6px; flex-basis: 18px; }
     .step .icon-btn { width: 27px; }
     .notes-field { display: block; font-size: 11px; color: var(--muted); margin-top: 12px; }
     .notes-input { display: block; width: 100%; min-height: 66px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; line-height: 1.6; padding: 9px 10px; margin-top: 5px; }
-    .step .notes-field { margin: 0 0 12px 31px; }
-    .step .notes-input { min-height: 54px; }
     .step-form { margin-top: 6px; border-bottom: 0; padding-bottom: 0; gap: 6px; }
     .step-form input { width: 0; font-size: 13px; }
     .step-form .add-btn { width: 29px; height: 29px; font-size: 21px; }
     .focus-target { margin: 10px 0 0; color: var(--accent); font-size: 12px; overflow-wrap: anywhere; }
     .task-actions { display: flex; gap: 2px; flex-shrink: 0; }
-    .icon-btn { border: none; background: transparent; color: var(--muted); border-radius: 8px; width: 30px; height: 32px; display: grid; place-items: center; }
+    .icon-btn { border: none; background: transparent; color: var(--muted); border-radius: 8px; width: 34px; height: 40px; display: grid; place-items: center; }
     .icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .icon-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
-    .delete-btn:hover { color: var(--danger) !important; background: #b24d4310 !important; }
+    .delete-btn:hover:not(:disabled) { color: var(--danger) !important; background: var(--danger-soft) !important; }
     .empty { margin: 20px 0; font-size: 13px; color: var(--muted); text-align: center; }
-    .focus-card { margin-top: 18px; padding: 22px; overflow: hidden; }
+    .focus-card { margin-top: 24px; padding: 24px; }
     .focus-label { display: flex; align-items: center; gap: 7px; }
-    .small-dot { width: 6px; height: 6px; border-radius: 50%; background: #a6ad92; }
-    .timer-status { color: var(--accent); font-size: 12px; }
+    .timer-status { color: var(--muted); font-size: 12px; }
     .mode-tabs { display: flex; padding: 4px; background: var(--timer); border-radius: 10px; margin-top: 20px; gap: 4px; }
-    .mode-tabs button { flex: 1; border: 0; border-radius: 7px; padding: 6px; color: var(--muted); background: transparent; font-size: 12px; }
+    .mode-tabs button { flex: 1; min-height: 40px; border: 0; border-radius: 7px; padding: 6px; color: var(--muted); background: transparent; font-size: 13px; }
     .mode-tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px #00000008; }
     .focus-input { display: block; width: 100%; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; padding: 10px 11px; height: 43px; margin-top: 12px; }
-    .timer-area { text-align: center; padding: 26px 0 20px; }
-    .timer-ring { width: 204px; height: 204px; margin: auto; position: relative; display: grid; place-items: center; }
+    .timer-area { text-align: center; padding: 28px 0 24px; }
+    .timer-ring { width: min(204px, 100%); aspect-ratio: 1; margin: auto; position: relative; display: grid; place-items: center; }
     .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
     .ring circle { fill: none; stroke-width: 3; }
     .ring-track { stroke: var(--line); }
-    .ring-progress { stroke: #9ca889; stroke-linecap: round; transition: stroke-dashoffset .7s linear; }
+    .ring-progress { stroke: var(--control-line); stroke-linecap: round; transition: stroke-dashoffset .7s linear; }
     .time { display: block; font-size: 48px; line-height: 1.2; font-weight: 450; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
     .timer-caption { font-size: 11px; color: var(--muted); margin-top: 7px; letter-spacing: 1px; }
-    .duration { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
-    .duration button { border: 0; border-radius: 20px; padding: 4px 12px; background: transparent; font-size: 11px; color: var(--muted); }
+    .duration { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
+    .duration button { min-height: 40px; border: 0; border-radius: 8px; padding: 6px 10px; background: transparent; font-size: 12px; color: var(--muted); }
     .duration button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
     .controls { display: flex; align-items: center; gap: 9px; }
-    .primary { flex: 1; border: 0; background: var(--accent); color: #fff; border-radius: 11px; padding: 11px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px; }
-    .primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .primary { flex: 1; border: 0; background: var(--primary); color: var(--on-primary); border-radius: 11px; padding: 11px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .primary:hover:not(:disabled) { background: var(--primary-hover); }
     .primary svg { width: 14px; height: 14px; fill: currentColor; }
     .secondary { border: 1px solid var(--line); background: transparent; border-radius: 11px; padding: 10px 13px; font-size: 13px; }
     .finish { display: block; margin: 12px auto 0; font-size: 12px; border: 0; background: transparent; color: var(--muted); padding: 3px 10px; }
     .finish:hover { color: var(--accent); }
-    .history { padding: 24px 2px 0; }
+    .support { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .support p { margin: 0 0 8px; }
+    .quiet-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quiet-actions button { min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: inherit; padding: 6px 10px; font-size: 12px; }
+    .support .quiet-actions button { border: 0; padding: 4px 8px; margin-left: -8px; }
+    .settings-card { padding: 24px; }
+    .motto-list { list-style: none; margin: 16px 0; padding: 0; }
+    .motto-item { border-top: 1px solid var(--line); padding: 20px 0; }
+    .motto-item textarea { min-height: 60px; }
+    .motto-item select { max-width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; }
+    .settings-copy { font-size: 12px; color: var(--muted); }
+    .settings-copy.error { color: var(--danger); }
+    .rest-prompt { margin-top: 14px; font-size: 13px; color: var(--ink); }
+    .rest-suggestion { margin-top: 14px; font-size: 12px; color: var(--muted); }
+    .rest-suggestion p { margin: 0 0 8px; }
+    .history { padding: 32px 0 0; }
     .history h2 { font-size: 13px; }
     .history-total { font-size: 11px; color: var(--muted); }
     .history-list { list-style: none; padding: 0; margin: 12px 0 0; }
-    .history-item { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: flex-start; animation: appear .25s ease; }
+    .history-item { display: flex; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
     .history-icon { background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 2px 7px; font-size: 13px; }
     .history-copy { flex: 1; min-width: 0; }
     .history-name { font-size: 13px; overflow-wrap: anywhere; }
     .history-meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
-    .history-minutes { color: var(--accent); white-space: nowrap; font-size: 12px; padding-top: 2px; }
+    .history-minutes { color: var(--muted); white-space: nowrap; font-size: 12px; padding-top: 2px; }
     footer { text-align: center; font-size: 11px; color: var(--muted); padding-top: 30px; }
     .leaf { color: var(--accent); margin-right: 4px; }
-    .notice { margin: 0 0 18px; border-radius: 10px; padding: 10px 12px; font-size: 13px; background: var(--accent-soft); color: var(--accent); }
-    .notice.error { color: var(--danger); background: #b24d4312; }
+    .notice { margin: 0 0 18px; border-radius: 10px; padding: 10px 12px; font-size: 13px; background: var(--accent-soft); color: var(--ink); }
+    .notice.error { color: var(--danger); background: var(--danger-soft); }
     .cloud-controls, .backup-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
     .cloud-controls { margin-top: 8px; justify-content: flex-start; }
-    .cloud-controls button, .cloud-controls a, .backup-controls button, .backup-controls label { font: inherit; font-size: 11px; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; cursor: pointer; text-decoration: none; }
+    .cloud-controls button, .cloud-controls a, .cloud-controls select, .backup-controls button, .backup-controls label { font: inherit; font-size: 11px; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; cursor: pointer; text-decoration: none; }
     .backup-controls { margin-top: 14px; }
-    [inert] { opacity: .65; }
+    .deadline-input, .notes-input, .focus-input, .secondary, .quiet-actions button, .motto-item select,
+    .cloud-controls button, .cloud-controls a, .cloud-controls select, .backup-controls button, .backup-controls label { border-color: var(--control-line); }
+    [inert] { cursor: not-allowed; }
     [hidden] { display: none !important; }
-    @keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes check-pop { 50% { transform: scale(1.16); } }
-    @media (max-width: 520px) { main { margin-top: 32px; } .tasks-card, .focus-card { padding-left: 18px; padding-right: 18px; } }
+    @media (max-width: 520px) {
+      main { margin-top: 32px; }
+      .focus-card, .settings-card { padding: 18px; }
+      .task-row { gap: 8px; }
+      .task-actions { gap: 0; }
+      .icon-btn { width: 30px; }
+      .task-panel { margin-left: 31px; }
+    }
     @media (prefers-color-scheme: dark) {
-      :root { background: #1d211c; color: #e1e5da; --surface: #252a23; --ink: #e1e5da; --muted: #9aab91; --line: #363e32; --accent: #a5bc8d; --accent-soft: #333f2c; --timer: #1e241d; --danger: #ef9b90; --shadow: none; }
-      .primary { background: #a5bc8d; color: #20291b; }
-      .check { border-color: #626e58; }
-      .ring-progress { stroke: #a5bc8d; }
+      :root { color-scheme: dark; --background: #181818; --surface: #242424; --ink: #ededed; --muted: #b5b5b5; --line: #414141; --control-line: #909090; --accent: #a5c6b0; --accent-soft: #303030; --timer: #303030; --primary: #dedede; --on-primary: #202020; --primary-hover: #ffffff; --danger: #ffaaaa; --danger-soft: #392626; --shadow: none; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
@@ -151,10 +183,6 @@
 <body>
   <main>
     <header>
-      <div class="eyebrow">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 18C4 10 10 5 20 4c0 10-5 16-12 14M5 21 15 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        LITTLE FOCUS
-      </div>
       <div class="heading"><h1>把今天，慢慢做好。</h1></div>
       <p class="subtitle"><span id="today" class="date"></span> · 一次一件事，就很好。</p>
     </header>
@@ -166,10 +194,22 @@
         <a id="cloud-login" href="/" hidden>重新登录</a>
         <button id="logout" type="button">退出登录</button>
       </div>
+      <div class="cloud-controls" id="draft-controls" hidden>
+        <select id="draft-select" aria-label="未同步草稿"></select>
+        <button id="draft-open" type="button">查看草稿</button>
+        <button id="draft-export" type="button">导出所选草稿</button>
+        <button id="draft-discard" type="button">丢弃所选草稿</button>
+      </div>
     </div>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="home-view">
     <section class="card tasks-card" aria-labelledby="tasks-heading">
       <div class="section-head"><h2 id="tasks-heading">今日待办</h2><span id="task-count" class="count"></span></div>
+      <div class="task-filters" role="group" aria-label="任务视图">
+        <button id="tasks-all" type="button" aria-pressed="true" aria-controls="task-list">全部</button>
+        <button id="tasks-active" type="button" aria-pressed="false" aria-controls="task-list">未完成</button>
+        <button id="tasks-completed" type="button" aria-pressed="false" aria-controls="task-list">已完成</button>
+      </div>
       <form id="add-form" class="add-form">
         <input id="new-task" aria-label="新任务" placeholder="有什么想完成的小事？" maxlength="200" autocomplete="off" required>
         <button class="add-btn" aria-label="添加任务" type="submit">+</button>
@@ -179,7 +219,7 @@
     </section>
     <section class="card focus-card" aria-labelledby="focus-heading">
       <div class="section-head">
-        <h2 id="focus-heading" class="focus-label"><span class="small-dot"></span>专注时刻</h2>
+        <h2 id="focus-heading" class="focus-label">专注时刻</h2>
         <span id="timer-status" class="timer-status">准备就绪</span>
       </div>
       <div class="mode-tabs" role="tablist" aria-label="专注模式">
@@ -198,9 +238,11 @@
           <svg class="ring" viewBox="0 0 204 204" aria-hidden="true"><circle class="ring-track" cx="102" cy="102" r="96"/><circle id="ring-progress" class="ring-progress" cx="102" cy="102" r="96" stroke-dasharray="603.186" stroke-dashoffset="0"/></svg>
           <div><output id="time" class="time" aria-label="剩余时间" role="timer" aria-live="off">25:00</output><div id="timer-caption" class="timer-caption">给自己一段不被打扰的时间</div></div>
         </div>
-        <div class="duration" role="group" aria-label="专注时长">
+        <div id="duration-controls" class="duration" role="group" aria-label="专注时长">
           <button type="button" data-minutes="15" aria-pressed="false">15 分钟</button>
           <button type="button" data-minutes="25" aria-pressed="true">25 分钟</button>
+          <button type="button" data-minutes="30" aria-pressed="false">30 分钟</button>
+          <button type="button" data-minutes="45" aria-pressed="false">45 分钟</button>
           <button type="button" data-minutes="50" aria-pressed="false">50 分钟</button>
         </div>
       </div>
@@ -209,6 +251,31 @@
         <button id="reset" class="secondary" type="button" disabled>重置</button>
       </div>
       <button id="finish" class="finish" type="button" hidden>结束并记录</button>
+      <div id="rest-prompt" class="rest-prompt" hidden>
+        <p id="rest-message"></p>
+        <div class="quiet-actions">
+          <button id="take-break" type="button">休息 5 分钟</button>
+          <button id="skip-break" type="button">稍后休息</button>
+          <button id="next-focus" type="button" hidden>开始下一段</button>
+          <button id="stop-today" type="button" hidden>今天先到这里</button>
+        </div>
+      </div>
+      <div id="rest-suggestion" class="rest-suggestion" hidden>
+        <p id="rest-suggestion-text"></p>
+        <div class="quiet-actions">
+          <button id="suggestion-next" type="button">换个建议</button>
+          <button id="suggestion-skip" type="button">跳过建议</button>
+        </div>
+      </div>
+      <aside class="support" aria-label="轻轻提醒">
+        <div id="quote-content">
+          <p id="support-quote"></p>
+          <div class="quiet-actions">
+            <button id="quote-next" type="button">换一句</button>
+          </div>
+        </div>
+        <p id="support-error" role="status" hidden></p>
+      </aside>
     </section>
     <section class="history" aria-labelledby="history-heading">
       <div class="section-head"><h2 id="history-heading">专注足迹</h2><span id="history-total" class="history-total">每一分钟都算数</span></div>
@@ -217,17 +284,62 @@
     </section>
     <footer><span class="leaf">✧</span>小小进展，也是进展。<br><span id="storage-caption">自动保存在此浏览器 · 无需登录</span>
       <div class="backup-controls">
+        <button id="motto-settings-open" type="button">格言设置</button>
         <button id="export-backup" type="button">导出 JSON 备份</button>
         <button id="import-backup" type="button">导入备份</button>
+        <button id="clear-history" type="button">清空历史</button>
         <input id="backup-file" type="file" accept=".json,application/json" aria-label="选择备份文件" hidden>
       </div>
     </footer>
+    </div>
+    <section id="settings-view" class="card settings-card" aria-labelledby="settings-heading" hidden>
+      <div class="section-head">
+        <h2 id="settings-heading" tabindex="-1">格言设置</h2>
+        <button id="settings-back" class="secondary" type="button">返回首页</button>
+      </div>
+      <p class="settings-copy">管理普通和休息格言，云模式随账号同步。每句最多 200 字符，共最多 200 条。修改后请保存。</p>
+      <p id="motto-save-status" class="settings-copy" role="status" aria-live="polite"></p>
+      <div id="motto-drafts" class="quiet-actions" hidden>
+        <select id="motto-draft-select" aria-label="未保存格言草稿"></select>
+        <button id="motto-draft-open" type="button">查看草稿</button>
+        <button id="motto-draft-discard" type="button">丢弃所选草稿</button>
+      </div>
+      <form id="motto-form">
+        <ul id="motto-list" class="motto-list"></ul>
+        <p id="motto-empty" class="settings-copy" hidden>句库是空的。想添加时，再写一句就好。</p>
+        <div class="quiet-actions">
+          <button id="motto-add" type="button">新增格言</button>
+          <button id="motto-save" type="submit">保存句库</button>
+          <button id="motto-reset-editor" type="button">放弃修改，加载当前句库</button>
+          <button id="motto-export-editor" type="button">导出编辑草稿</button>
+        </div>
+      </form>
+    </section>
   </main>
+  <script src="./support-content.js"></script>
   <script>
     "use strict";
+    const supportContent = window.LITTLE_FOCUS_SUPPORT;
+    const contentLines = (lines, count) => Array.isArray(lines) && lines.length === count
+      && lines.every((line) => typeof line === "string" && line.trim().length > 0);
+    if (!supportContent || !Array.isArray(supportContent.groups) || supportContent.groups.length !== 3
+      || !supportContent.groups.every((group) => group && typeof group.source === "string" && group.source.trim()
+        && typeof group.url === "string" && /^https:\/\/[^\s]+$/.test(group.url) && contentLines(group.lines, 6))
+      || !contentLines(supportContent.rest, 6) || !contentLines(supportContent.suggestions, 3)) {
+      const error = document.getElementById("notice");
+      error.textContent = "无法加载短句资源 support-content.js，或资源格式无效。请将完整资源与 index.html 放在同一目录后刷新；当前数据未更改。";
+      error.hidden = false;
+      error.classList.toggle("error", true);
+      document.querySelector(".tasks-card").inert = true;
+      document.querySelector(".focus-card").inert = true;
+      for (const id of ["import-backup", "clear-history"]) document.getElementById(id).disabled = true;
+      throw new Error("Missing or invalid support-content.js");
+    }
     const STORAGE_KEY = "little-focus-v1";
     const CLOUD = Boolean(window.LITTLE_FOCUS_CLOUD);
     const DRAFT_KEY = STORAGE_KEY + "-pending";
+    const DRAFT_PREFIX = DRAFT_KEY + "-";
+    const MAX_REQUEST_BYTES = 2 * 1024 * 1024;
     const $ = (id) => document.getElementById(id);
     const uid = () => crypto.randomUUID();
     const minutesFormat = (ms) => ms < 60000 ? "不足 1 分钟" : `${Math.floor(ms / 60000)} 分钟`;
@@ -247,39 +359,81 @@
       timer: null
     });
     const expandedTasks = new Set();
+    let taskView = "all";
     let storageFailed = false;
     let cloudReady = !CLOUD;
     let cloudRevision = 0;
     let cloudFailure = "";
+    let cloudRejected = false;
     let cloudPending = null;
     let cloudFlight = null;
     let cloudBusy = false;
     let cloudReading = false;
     let editVersion = 0;
     let serverOffset = 0;
+    let legacyDraft = null;
+    let blockedTimer = null;
+    let draftStorageFailed = false;
     const clockNow = () => Date.now() + serverOffset;
     function notify(text, error = false) {
       $("notice").textContent = text;
       $("notice").classList.toggle("error", error);
       $("notice").hidden = false;
     }
-    const optionalString = (value) => value === undefined || typeof value === "string";
-    const validItem = (item) => item && typeof item.id === "string" && typeof item.text === "string"
-      && typeof item.done === "boolean" && optionalString(item.notes);
+    // Match the server contract; client.test.mjs checks both validators at the boundaries.
+    const text = (value, max) => typeof value === "string" && value.length <= max;
+    const optionalText = (value, max) => value === undefined || text(value, max);
+    const validDueDate = (value) => value === undefined || value === ""
+      || (typeof value === "string" && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)
+        && Number.isFinite(Date.parse(value + "T00:00:00Z"))
+        && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value);
+    const finite = (value) => Number.isFinite(value) && value >= 0;
+    const unique = (items) => new Set(items.map((item) => item?.id)).size === items.length;
+    const validMottos = (items) => Array.isArray(items) && items.length <= 200 && unique(items)
+      && items.every((entry) => entry && text(entry.id, 128) && entry.id.length > 0
+        && ["focus", "rest"].includes(entry.pool) && text(entry.text, 200) && entry.text.trim().length > 0
+        && Object.keys(entry).every((key) => ["id", "pool", "text"].includes(key)));
+    const item = (value) => value && text(value.id, 128) && value.id.length > 0
+      && text(value.text, 200) && value.text.trim().length > 0
+      && typeof value.done === "boolean" && optionalText(value.notes, 4000) && validDueDate(value.dueDate);
     function validState(value) {
-      return value && Array.isArray(value.tasks) && Array.isArray(value.history)
-        && value.tasks.every((t) => validItem(t) && (t.steps === undefined || (Array.isArray(t.steps) && t.steps.every(validItem))))
-        && value.history.every((h) => h && typeof h.id === "string" && typeof h.label === "string"
-          && Number.isFinite(h.elapsed) && h.elapsed >= 0 && Number.isFinite(h.endedAt) && typeof h.completed === "boolean"
-          && optionalString(h.stepId))
-        && ["free", "task"].includes(value.mode) && typeof value.label === "string"
-        && typeof value.selectedTask === "string" && optionalString(value.selectedStep) && [15, 25, 50].includes(value.duration)
-        && (value.timer === null || (typeof value.timer === "object" && typeof value.timer.id === "string"
-          && typeof value.timer.label === "string" && typeof value.timer.taskId === "string" && optionalString(value.timer.stepId)
+      return Boolean(value && Array.isArray(value.tasks) && value.tasks.length <= 1000 && unique(value.tasks)
+        && (value.mottos === undefined || validMottos(value.mottos))
+        && value.tasks.every((task) => item(task) && (task.steps === undefined
+          || (Array.isArray(task.steps) && task.steps.length <= 500 && task.steps.every(item) && unique(task.steps))))
+        && Array.isArray(value.history) && value.history.length <= 20000
+        && value.history.every((entry) => entry && text(entry.id, 128) && text(entry.label, 405)
+          && optionalText(entry.taskId, 128) && optionalText(entry.stepId, 128)
+          && finite(entry.elapsed) && finite(entry.endedAt) && typeof entry.completed === "boolean")
+        && unique(value.history) && ["free", "task"].includes(value.mode) && text(value.label, 200)
+        && text(value.selectedTask, 128) && optionalText(value.selectedStep, 128) && [15, 25, 30, 45, 50].includes(value.duration)
+        && (value.breakPrompt === undefined || ["offer", "finished"].includes(value.breakPrompt))
+        && !(value.timer && value.breakPrompt !== undefined)
+        && (value.timer === null || (value.timer && text(value.timer.id, 128) && value.timer.id.length > 0
+          && text(value.timer.label, 405) && text(value.timer.taskId, 128) && optionalText(value.timer.stepId, 128)
           && ["running", "paused"].includes(value.timer.status)
-          && Number.isFinite(value.timer.total) && value.timer.total > 0
-          && Number.isFinite(value.timer.remaining) && value.timer.remaining >= 0 && value.timer.remaining <= value.timer.total
-          && Number.isFinite(value.timer.endAt)));
+          && (value.timer.kind === "break"
+            ? value.timer.total === 300000 && value.timer.taskId === "" && (value.timer.stepId === undefined || value.timer.stepId === "")
+            : (value.timer.kind === undefined || value.timer.kind === "focus") && [900000, 1500000, 1800000, 2700000, 3000000].includes(value.timer.total))
+          && finite(value.timer.remaining) && value.timer.remaining <= value.timer.total && finite(value.timer.endAt))));
+    }
+    function stateError(value) {
+      if (value.tasks?.length > 1000) return "最多保留 1000 条任务，请先删除不需要的任务。";
+      if (Array.isArray(value.tasks) && value.tasks.some((task) => task?.steps?.length > 500)) return "每条任务最多 500 个步骤，请先整理步骤。";
+      if (value.history?.length > 20000) return "最多保留 20000 条历史，请先导出备份，再清空历史。";
+      if (value.mottos !== undefined && !validMottos(value.mottos)) return "格言格式无效：最多 200 条，每句 1–200 字符，使用不同 ID 并选择普通或休息场景。当前数据未更改。";
+      if (!validState(value)) return "数据格式无效：请检查长度、重复 ID、截止日期和计时数值。当前数据未更改。";
+      // Reserve the largest revision and a UUID, including the entire UTF-8 request envelope.
+      const body = { revision: Number.MAX_SAFE_INTEGER, mutationId: "0".repeat(36), state: value };
+      if (new TextEncoder().encode(JSON.stringify(body)).length > MAX_REQUEST_BYTES) {
+        return "合并后的数据超过 2 MiB 请求限制，请减少内容或导出备份后清空历史。";
+      }
+      return "";
+    }
+    function edit(change) {
+      const next = structuredClone(state);
+      change(next);
+      return save(next);
     }
     function load() {
       try {
@@ -314,6 +468,259 @@
       return saved;
     }
     let state = load();
+    const SUPPORT_KEY = STORAGE_KEY + "-support";
+    const QUOTE_WINDOW = 12 * 60 * 60 * 1000;
+    const quoteGroups = supportContent.groups;
+    const quotePools = {
+      focus: quoteGroups.flatMap((group) => group.lines),
+      rest: supportContent.rest
+    };
+    const restSuggestions = supportContent.suggestions;
+    const defaultMottos = [
+      ...quotePools.focus.map((text, index) => ({ id: `default-focus-${index}`, pool: "focus", text })),
+      ...quotePools.rest.map((text, index) => ({ id: `default-rest-${index}`, pool: "rest", text }))
+    ];
+    const mottos = (value = state) => value.mottos ?? defaultMottos;
+    const poolMottos = (pool) => mottos().filter((entry) => entry.pool === pool);
+    function mottoOrigin(entry) {
+      const original = defaultMottos.find((item) => item.id === entry.id);
+      if (!original) return "自定义";
+      if (original.text !== entry.text || original.pool !== entry.pool) return "已修改 · 非原著引语";
+      return entry.pool === "rest" ? "原创休息短句" : `${quoteGroups[Math.floor(defaultMottos.indexOf(original) / 6)].source} · 原创提炼`;
+    }
+    const quoteWindow = () => Math.floor(Date.now() / QUOTE_WINDOW);
+    function quoteSelection(pool, window = quoteWindow()) {
+      const entries = poolMottos(pool);
+      const entry = entries.length ? entries[((window % entries.length) + entries.length) % entries.length] : null;
+      return { window, id: entry?.id || "", text: entry?.text || "" };
+    }
+    const defaultSupport = () => ({
+      version: 2, enabled: true, hidden: [], focus: quoteSelection("focus"),
+      rest: quoteSelection("rest"), suggestion: 0, skipId: ""
+    });
+    let supportStorageFailed = false;
+    function loadSupport() {
+      try {
+        const raw = localStorage.getItem(SUPPORT_KEY);
+        if (raw === null) return defaultSupport();
+        const prefs = JSON.parse(raw);
+        if (prefs && prefs.version === undefined) {
+          if (!Array.isArray(prefs.hidden) || !prefs.hidden.every((key) => /^(focus:(?:[0-9]|1[0-7])|rest:[0-5])$/.test(key))
+            || !["focus", "rest"].every((pool) => prefs[pool] && Number.isSafeInteger(prefs[pool].window)
+              && Number.isInteger(prefs[pool].index) && prefs[pool].index >= 0 && prefs[pool].index < quotePools[pool].length)) {
+            throw new Error("Invalid legacy support preferences");
+          }
+          prefs.hidden = prefs.hidden.map((key) => "default-" + key.replace(":", "-"));
+          for (const pool of ["focus", "rest"]) {
+            const selection = prefs[pool];
+            prefs[pool] = { window: selection.window, id: `default-${pool}-${selection.index}`, text: quotePools[pool][selection.index] };
+          }
+          prefs.version = 2;
+        }
+        if (!prefs || typeof prefs.enabled !== "boolean" || !Array.isArray(prefs.hidden)
+          || prefs.version !== 2 || !prefs.hidden.every((key) => typeof key === "string" && key.length > 0 && key.length <= 128)
+          || !["focus", "rest"].every((pool) => prefs[pool] && Number.isSafeInteger(prefs[pool].window)
+            && text(prefs[pool].id, 128) && text(prefs[pool].text, 200) && optionalText(prefs[pool].timerId, 128))
+          || !Number.isInteger(prefs.suggestion) || prefs.suggestion < 0 || prefs.suggestion >= restSuggestions.length
+          || typeof prefs.skipId !== "string") throw new Error("Invalid support preferences");
+        supportStorageFailed = false;
+        // Old display preferences must not hide content after those controls were removed.
+        prefs.enabled = true;
+        prefs.hidden = [];
+        return prefs;
+      } catch (error) {
+        supportStorageFailed = true;
+        console.error("Unable to load support preferences", error);
+        $("support-error").textContent = "无法读取短句偏好，原记录未覆盖。请检查浏览器存储。";
+        $("support-error").hidden = false;
+        return defaultSupport();
+      }
+    }
+    let support = loadSupport();
+    function saveSupport() {
+      try {
+        if (supportStorageFailed) throw new Error("Unreadable preferences retained");
+        localStorage.setItem(SUPPORT_KEY, JSON.stringify(support));
+        $("support-error").hidden = true;
+      } catch (error) {
+        console.error("Unable to save support preferences", error);
+        $("support-error").textContent = "短句偏好仅在本页生效，未能保存。请检查浏览器存储权限或空间。";
+        $("support-error").hidden = false;
+      }
+    }
+    const supportPool = () => state.timer?.kind === "break" || state.breakPrompt ? "rest" : "focus";
+    function availableQuote(pool, start = 0) {
+      const entries = poolMottos(pool);
+      return entries.length ? entries[((start % entries.length) + entries.length) % entries.length] : null;
+    }
+    function renderSupport(force = false) {
+      const pool = supportPool();
+      const selection = support[pool];
+      const focusTimer = state.timer && state.timer.kind !== "break" ? state.timer.id : "";
+      const frozen = !force && focusTimer && selection.timerId === focusTimer;
+      const entries = poolMottos(pool);
+      let entry = entries.find((entry) => entry.id === selection.id);
+      if (!frozen) {
+        if (selection.window !== quoteWindow()) entry = availableQuote(pool, quoteWindow());
+        else if (!entry) entry = availableQuote(pool);
+      }
+      const displayed = frozen ? selection.text : entry?.text || "";
+      if (!frozen && (selection.id !== (entry?.id || "") || selection.text !== displayed
+        || selection.window !== quoteWindow() || selection.timerId !== focusTimer)) {
+        Object.assign(selection, { window: quoteWindow(), id: entry?.id || "", text: displayed, timerId: focusTimer });
+        saveSupport();
+      }
+      $("support-quote").textContent = displayed || "这里暂时没有格言。想写时，可以到格言设置添加。";
+      $("quote-next").disabled = !availableQuote(pool);
+      const resting = state.timer?.kind === "break";
+      $("rest-suggestion").hidden = !resting || support.skipId === state.timer.id;
+      $("rest-suggestion-text").textContent = restSuggestions[support.suggestion];
+    }
+    saveSupport();
+    const EDITOR_PREFIX = STORAGE_KEY + "-motto-editor-";
+    let editorKey = "";
+    let editorItems = [];
+    let editorBase = [];
+    let editorDirty = false;
+    let settingsOpen = false;
+    let editorFailure = "";
+    function editorDraftKeys() {
+      return Object.keys(localStorage).filter((key) => key.startsWith(EDITOR_PREFIX)).sort();
+    }
+    function updateEditorStatus() {
+      $("motto-save-status").textContent = editorFailure || (editorDirty
+        ? "有未保存修改。编辑草稿保留在本机，请保存以同步。"
+        : cloudFailure ? "句库尚未确认同步，请使用上方恢复选项；云端草稿仍保留。"
+          : CLOUD && !cloudReady ? "正在连接云端，暂时不能保存。"
+          : CLOUD && (cloudBusy || cloudPending || cloudFlight) ? "句库保存中…"
+            : CLOUD ? "句库已同步。" : "句库已保存在本浏览器。");
+      $("motto-save-status").classList.toggle("error", Boolean(editorFailure || cloudFailure));
+      $("motto-save").disabled = CLOUD && (!cloudReady || (Boolean(cloudFailure) && !cloudRejected));
+      try {
+        const keys = editorDraftKeys();
+        const selected = $("motto-draft-select").value;
+        $("motto-draft-select").replaceChildren(...keys.map((key, i) => new Option(`编辑草稿 ${i + 1} · ${key.slice(-8)}`, key)));
+        if (keys.includes(selected)) $("motto-draft-select").value = selected;
+        $("motto-drafts").hidden = keys.length === 0;
+      } catch (error) {
+        console.error("Unable to list motto editor drafts", error);
+        $("motto-save-status").textContent = "无法读取格言草稿列表，请检查浏览器存储。";
+      }
+    }
+    function preserveEditor() {
+      editorDirty = true;
+      editorFailure = "";
+      try {
+        if (!editorKey) editorKey = EDITOR_PREFIX + uid();
+        localStorage.setItem(editorKey, JSON.stringify({ base: editorBase, items: editorItems }));
+      } catch (error) {
+        console.error("Unable to preserve motto inputs", error);
+        editorFailure = "格言输入仅在本页，草稿保存失败。请导出编辑草稿，不要关闭页面。";
+      }
+      updateEditorStatus();
+    }
+    function removeEditorDraft() {
+      if (editorKey) {
+        try {
+          localStorage.removeItem(editorKey);
+        } catch (error) {
+          console.error("Unable to remove motto editor draft", error);
+          notify("句库已处理，但编辑草稿未能清理，下次可能再次显示。", true);
+        }
+      }
+      editorKey = "";
+    }
+    function loadEditorDraft(key) {
+      try {
+        const draft = JSON.parse(localStorage.getItem(key));
+        if (!draft || !validMottos(draft.base) || !Array.isArray(draft.items) || draft.items.length > 200
+          || !draft.items.every((entry) => entry && text(entry.id, 128) && entry.id
+            && ["focus", "rest"].includes(entry.pool) && text(entry.text, 200))) throw new Error("Invalid editor draft");
+        editorBase = draft.base;
+        editorItems = draft.items;
+        // Claim a new key when this page edits a recovered snapshot.
+        editorKey = "";
+        editorDirty = true;
+        editorFailure = "已打开编辑草稿，尚未保存。原草稿保留，可在保存后明确丢弃。";
+        renderMottoEditor();
+      } catch (error) {
+        console.error("Unable to open motto editor draft", error);
+        editorFailure = "无法读取所选编辑草稿，原始数据仍保留。";
+        updateEditorStatus();
+      }
+    }
+    function resetMottoEditor() {
+      editorBase = structuredClone(mottos());
+      editorItems = structuredClone(editorBase);
+      editorDirty = false;
+      editorFailure = "";
+      renderMottoEditor();
+    }
+    function renderMottoEditor() {
+      $("motto-list").replaceChildren();
+      for (const entry of editorItems) {
+        const li = document.createElement("li");
+        li.className = "motto-item";
+        li.dataset.mottoId = entry.id;
+        const label = document.createElement("label");
+        label.className = "notes-field";
+        const origin = document.createElement("span");
+        origin.textContent = mottoOrigin(entry);
+        const input = document.createElement("textarea");
+        input.className = "notes-input";
+        input.maxLength = 200;
+        input.value = entry.text;
+        input.setAttribute("aria-label", "格言文字");
+        input.addEventListener("input", () => {
+          entry.text = input.value;
+          origin.textContent = mottoOrigin(entry);
+          preserveEditor();
+        });
+        label.append(origin, input);
+        const pool = document.createElement("select");
+        pool.setAttribute("aria-label", "格言使用场景");
+        pool.append(new Option("普通鼓励", "focus"), new Option("休息", "rest"));
+        pool.value = entry.pool;
+        pool.addEventListener("change", () => {
+          entry.pool = pool.value;
+          origin.textContent = mottoOrigin(entry);
+          preserveEditor();
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "删除";
+        remove.addEventListener("click", () => {
+          if (!confirm("删除这条格言？保存后生效；不会自动恢复。")) return;
+          editorItems = editorItems.filter((item) => item.id !== entry.id);
+          preserveEditor();
+          renderMottoEditor();
+        });
+        const actions = document.createElement("div");
+        actions.className = "quiet-actions";
+        actions.append(pool, remove);
+        li.append(label, actions);
+        $("motto-list").append(li);
+      }
+      $("motto-empty").hidden = editorItems.length !== 0;
+      updateEditorStatus();
+    }
+    function openMottoSettings() {
+      settingsOpen = true;
+      $("home-view").hidden = true;
+      $("settings-view").hidden = false;
+      if (!editorDirty) {
+        resetMottoEditor();
+        try {
+          const keys = editorDraftKeys();
+          if (keys.length) loadEditorDraft(keys[0]);
+        } catch (error) {
+          console.error("Unable to recover motto inputs", error);
+          editorFailure = "无法读取格言草稿，请检查浏览器存储。";
+        }
+      }
+      updateEditorStatus();
+      $("settings-heading").focus();
+    }
     function cacheState() {
       try {
         if (storageFailed) {
@@ -325,37 +732,127 @@
         notify("本地保存失败，当前更改仅保留在本页。请检查浏览器存储空间或权限。", true);
       }
     }
-    function save() {
+    function save(next = state) {
+      if (CLOUD && (!cloudReady || (cloudFailure && !cloudRejected))) {
+        notify("请先恢复云端连接，当前更改未应用。", true);
+        return false;
+      }
+      const error = stateError(next);
+      if (error) {
+        notify(error, true);
+        return false;
+      }
+      state = next;
+      blockedTimer = null;
+      if (!storageFailed) {
+        $("notice").hidden = true;
+        $("notice").classList.toggle("error", false);
+      }
       cacheState();
       if (CLOUD) {
         editVersion++;
+        const previous = cloudPending;
+        const rejected = cloudRejected ? cloudFlight : null;
         cloudPending = { revision: cloudRevision, mutationId: uid(), state: structuredClone(state) };
-        preserveDraft();
+        if (preserveDraft()) {
+          removeDraft(previous);
+          removeDraft(rejected);
+        }
+        if (cloudRejected) {
+          cloudFlight = null;
+          cloudFailure = "";
+          cloudRejected = false;
+        }
         if (cloudReady && !cloudFailure) {
           void flushCloud();
         }
       }
+      if (settingsOpen) updateEditorStatus();
+      return true;
     }
     function preserveDraft() {
       try {
-        if (cloudPending || cloudFlight) {
-          localStorage.setItem(DRAFT_KEY, JSON.stringify(cloudPending || cloudFlight));
-        } else {
-          localStorage.removeItem(DRAFT_KEY);
+        for (const draft of [cloudFlight, cloudPending].filter(Boolean)) {
+          const key = DRAFT_PREFIX + draft.mutationId;
+          const raw = JSON.stringify(draft);
+          const existing = localStorage.getItem(key);
+          if (existing !== null && existing !== raw) {
+            throw new Error("草稿 ID 对应的内容不一致，未覆盖原草稿。");
+          }
+          if (existing === null) localStorage.setItem(key, raw);
         }
+        draftStorageFailed = false;
+        return true;
       } catch (error) {
+        draftStorageFailed = true;
         console.error("Unable to preserve unsynced draft", error);
         notify("未同步更改的本地备份失败。请立即导出 JSON 备份，不要关闭页面。", true);
+        return false;
       }
+    }
+    function removeDraft(draft) {
+      if (!draft) return;
+      try {
+        const key = DRAFT_PREFIX + draft.mutationId;
+        if (localStorage.getItem(key) === JSON.stringify(draft)) localStorage.removeItem(key);
+        if (legacyDraft && legacyDraft.draft.mutationId === draft.mutationId
+          && localStorage.getItem(DRAFT_KEY) === legacyDraft.raw) {
+          localStorage.removeItem(DRAFT_KEY);
+          legacyDraft = null;
+        }
+      } catch (error) {
+        console.error("Unable to remove resolved draft", error);
+        notify("已处理草稿，但无法清理本地副本；下次打开可能再次提示恢复。", true);
+      }
+    }
+    function draftKeys() {
+      return Object.keys(localStorage).filter((key) => key === DRAFT_KEY || key.startsWith(DRAFT_PREFIX)).sort();
+    }
+    function updateDraftOptions() {
+      try {
+        const keys = draftKeys();
+        const selected = $("draft-select").value;
+        $("draft-select").replaceChildren(...keys.map((key, index) =>
+          new Option(`草稿 ${index + 1} · ${key === DRAFT_KEY ? "旧版" : key.slice(-8)}`, key)));
+        if (keys.includes(selected)) $("draft-select").value = selected;
+        $("draft-controls").hidden = keys.length === 0;
+        $("draft-open").disabled = cloudBusy || cloudReading;
+        $("draft-discard").disabled = cloudBusy || cloudReading;
+      } catch (error) {
+        console.error("Unable to list recovery drafts", error);
+        notify("无法读取本地草稿列表，请检查浏览器存储权限。", true);
+      }
+    }
+    function openDraft(key) {
+      const raw = localStorage.getItem(key);
+      if (raw === null) throw new Error("该草稿已被确认或丢弃，请刷新草稿列表。");
+      const draft = JSON.parse(raw);
+      if (!draft || !Number.isSafeInteger(draft.revision) || draft.revision < 0
+        || !text(draft.mutationId, 128) || !draft.mutationId || !validState(draft.state)
+        || (key !== DRAFT_KEY && key !== DRAFT_PREFIX + draft.mutationId)) {
+        throw new Error("草稿格式无效；原始数据仍保留，可导出所选草稿。");
+      }
+      if (key === DRAFT_KEY) legacyDraft = { raw, draft };
+      state = normalize(structuredClone(draft.state));
+      cloudFlight = draft;
+      cloudPending = null;
+      cloudRevision = draft.revision;
+      cloudReady = true;
+      cloudRejected = Boolean(stateError(state));
+      cloudFailure = cloudRejected ? `${stateError(state)} 可继续编辑纠正，或导出备份。`
+        : "发现未确认同步的草稿。请重试保存，或先导出备份再加载云端版本；其他草稿不会被丢弃。";
+      editVersion++;
+      render();
     }
     function updateCloudStatus() {
       if (!CLOUD) {
         return;
       }
-      const locked = !cloudReady || Boolean(cloudFailure);
+      const locked = !cloudReady || (Boolean(cloudFailure) && !cloudRejected);
       document.querySelector(".tasks-card").inert = locked;
       document.querySelector(".focus-card").inert = locked;
       $("import-backup").disabled = locked;
+      $("clear-history").disabled = locked;
       $("cloud-bar").hidden = false;
       $("cloud-bar").classList.toggle("error", Boolean(cloudFailure));
       $("cloud-status").textContent = cloudFailure || (!cloudReady ? "正在连接云端，暂时只读…"
@@ -365,6 +862,8 @@
       $("cloud-reload").hidden = !cloudFailure;
       $("cloud-reload").disabled = cloudBusy || cloudReading;
       $("storage-caption").textContent = "私人云端空间 · 多设备同步";
+      updateDraftOptions();
+      if (settingsOpen) updateEditorStatus();
     }
     async function cloudRequest(path, options = {}) {
       const sentAt = Date.now();
@@ -382,11 +881,43 @@
     }
     function reportCloudError(error) {
       console.error("Cloud sync failed", error);
-      cloudFailure = error.status === 409 ? error.message
-        : error.status === 401 ? "登录已过期。本机未同步更改已保留，请先导出备份。"
-        : `未确认云端保存，暂时只读。本机更改已保留。${error.message}`;
+      cloudRejected = error.status === 400 || error.status === 413;
+      const retained = draftStorageFailed ? "本地草稿保存失败，更改仅在本页，请立即导出备份，不要关闭页面。"
+        : "本机未同步更改已保留。";
+      cloudFailure = cloudRejected ? `${error.message} 更改未保存，可继续编辑纠正，或加载云端版本。`
+        : error.status === 409 ? error.message
+        : error.status === 401 ? `登录已过期。${retained}`
+        : `未确认云端保存，暂时只读。${retained}${error.message}`;
       $("cloud-login").hidden = error.status !== 401;
       updateCloudStatus();
+    }
+    function sameState(left, right) {
+      if (left === right) return true;
+      if (!left || !right || typeof left !== "object" || typeof right !== "object"
+        || Array.isArray(left) !== Array.isArray(right)) return false;
+      const keys = Object.keys(left);
+      return keys.length === Object.keys(right).length
+        && keys.every((key) => Object.hasOwn(right, key) && sameState(left[key], right[key]));
+    }
+    async function writeCloud(draft) {
+      if (!validState(draft.state) || new TextEncoder().encode(JSON.stringify(draft)).length > MAX_REQUEST_BYTES) {
+        const error = new Error("待恢复的数据不符合保存限制，请先减少内容。");
+        error.status = 400;
+        throw error;
+      }
+      try {
+        return await cloudRequest("/api/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draft)
+        });
+      } catch (error) {
+        if (error.status !== 409) throw error;
+        const current = await cloudRequest("/api/state");
+        // Only an identical whole document is a successful concurrent completion.
+        if (!sameState(current.state, draft.state)) throw error;
+        return current;
+      }
     }
     async function flushCloud() {
       if (cloudBusy || !cloudReady || cloudFailure || (!cloudPending && !cloudFlight)) {
@@ -397,25 +928,23 @@
       try {
         while (cloudPending || cloudFlight) {
           if (!cloudFlight) {
+            if (cloudPending.revision !== cloudRevision) {
+              const previous = cloudPending;
+              cloudPending = { ...previous, revision: cloudRevision, mutationId: uid() };
+              if (preserveDraft()) removeDraft(previous);
+            }
             cloudFlight = cloudPending;
             cloudPending = null;
-            cloudFlight.revision = cloudRevision;
           }
           preserveDraft();
           updateCloudStatus();
-          const result = await cloudRequest("/api/state", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(cloudFlight)
-          });
-          if (!Number.isSafeInteger(result.revision)) {
+          const result = await writeCloud(cloudFlight);
+          if (!Number.isSafeInteger(result.revision) || result.revision < cloudFlight.revision) {
             throw new Error("云端版本号无效。");
           }
           cloudRevision = result.revision;
+          removeDraft(cloudFlight);
           cloudFlight = null;
-          if (cloudPending) {
-            cloudPending.revision = cloudRevision;
-          }
           preserveDraft();
         }
       } catch (error) {
@@ -426,7 +955,7 @@
         updateCloudStatus();
       }
     }
-    async function refreshCloud(initial = false) {
+    async function refreshCloud(initial = false, recover = initial) {
       if (cloudReading || cloudBusy || cloudPending || cloudFlight || (!initial && cloudFailure)) {
         return;
       }
@@ -440,19 +969,10 @@
         if (editVersion !== version || cloudPending || cloudFlight) {
           return;
         }
-        if (initial) {
-          const raw = localStorage.getItem(DRAFT_KEY);
-          if (raw) {
-            const draft = JSON.parse(raw);
-            if (!Number.isSafeInteger(draft.revision) || !draft.mutationId || !validState(draft.state)) {
-              throw new Error("发现无法读取的未同步备份，请先导出本机数据。");
-            }
-            state = normalize(draft.state);
-            cloudPending = draft;
-            cloudRevision = draft.revision;
-            cloudReady = true;
-            cloudFailure = "发现上次未确认同步的更改。请重试保存，或先导出备份再加载云端版本。";
-            render();
+        if (recover) {
+          const keys = draftKeys();
+          if (keys.length) {
+            openDraft(keys[0]);
             return;
           }
         }
@@ -464,7 +984,9 @@
         }
         cloudReady = true;
         cloudFailure = "";
+        cloudRejected = false;
         tick();
+        return true;
       } catch (error) {
         reportCloudError(error);
       } finally {
@@ -497,7 +1019,11 @@
       return stepId && !step ? null : { task, step };
     }
     const focusValue = (taskId, stepId = "") => stepId ? JSON.stringify([taskId, stepId]) : taskId;
-    function completionControl(item, onChange) {
+    const editableItem = (next, taskId, stepId) => {
+      const task = next.tasks.find((entry) => entry.id === taskId);
+      return stepId ? task.steps.find((entry) => entry.id === stepId) : task;
+    };
+    function completionControl(item, taskId, stepId, onChange) {
       const label = document.createElement("label");
       label.className = "completion";
       const input = document.createElement("input");
@@ -509,9 +1035,11 @@
       check.setAttribute("aria-hidden", "true");
       check.innerHTML = '<svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg>';
       input.addEventListener("change", () => {
-        item.done = input.checked;
-        onChange();
-        save();
+        if (!edit((next) => { editableItem(next, taskId, stepId).done = input.checked; })) {
+          input.checked = editableItem(state, taskId, stepId).done;
+          return;
+        }
+        onChange(input.checked);
         renderTaskOptions();
         renderTaskCount();
         renderTimer();
@@ -519,7 +1047,7 @@
       label.append(input, check);
       return label;
     }
-    function notesField(item, title, placeholder) {
+    function notesField(item, taskId, stepId, title, placeholder) {
       const label = document.createElement("label");
       label.className = "notes-field";
       label.textContent = title;
@@ -531,21 +1059,88 @@
       textarea.value = item.notes;
       textarea.setAttribute("aria-label", `${title}：${item.text}`);
       textarea.addEventListener("input", () => {
-        item.notes = textarea.value;
-        save();
+        if (!edit((next) => { editableItem(next, taskId, stepId).notes = textarea.value; })) {
+          textarea.value = editableItem(state, taskId, stepId).notes;
+        }
       });
       label.append(textarea);
       return label;
+    }
+    const localDate = (date = new Date()) => `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    let deadlineDay = localDate();
+    function deadlineStatus(item, today = localDate()) {
+      if (!item.dueDate) return { text: "", urgency: "" };
+      const urgency = item.done ? "" : item.dueDate < today ? "overdue" : item.dueDate === today ? "today" : "";
+      return {
+        text: `${item.dueDate} · ${urgency === "overdue" ? "已逾期" : urgency === "today" ? "今天到期" : "截止"}`,
+        urgency
+      };
+    }
+    function deadlineBadge(taskId) {
+      const badge = document.createElement("span");
+      badge.className = "deadline-status";
+      badge.dataset.taskId = taskId;
+      return badge;
+    }
+    function renderDeadlines() {
+      const today = localDate();
+      for (const badge of $("task-list").querySelectorAll(".deadline-status")) {
+        const task = state.tasks.find((task) => task.id === badge.dataset.taskId);
+        const status = deadlineStatus(task, today);
+        badge.textContent = status.text;
+        badge.hidden = !status.text;
+        badge.classList.toggle("is-today", status.urgency === "today");
+        badge.classList.toggle("is-overdue", status.urgency === "overdue");
+      }
+      deadlineDay = today;
+    }
+    function deadlineField(item, taskId) {
+      const field = document.createElement("div");
+      field.className = "deadline-field";
+      const label = document.createElement("label");
+      label.textContent = "截止日期";
+      const input = document.createElement("input");
+      input.type = "date";
+      input.className = "deadline-input";
+      input.min = "0001-01-01";
+      input.max = "9999-12-31";
+      input.value = item.dueDate || "";
+      input.setAttribute("aria-label", `截止日期：${item.text}`);
+      label.append(input);
+      const clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "deadline-clear";
+      clear.textContent = "清除";
+      clear.disabled = !input.value;
+      const commit = (value) => {
+        if (input.validity?.badInput || !validDueDate(value)) {
+          notify("请输入有效的截止日期（年-月-日）。当前日期未更改。", true);
+          input.value = editableItem(state, taskId, "").dueDate || "";
+          return;
+        }
+        const saved = edit((next) => {
+          const target = editableItem(next, taskId, "");
+          if (value) target.dueDate = value;
+          else delete target.dueDate;
+        });
+        if (!saved) input.value = editableItem(state, taskId, "").dueDate || "";
+        clear.disabled = !input.value;
+        renderDeadlines();
+      };
+      input.addEventListener("change", () => commit(input.value));
+      clear.addEventListener("click", () => {
+        input.value = "";
+        commit("");
+      });
+      field.append(label, clear);
+      return field;
     }
     function focusButton(task, step = null) {
       const button = iconButton(`专注：${step ? step.text : task.text}`, '<circle cx="12" cy="13" r="8"/><path d="M10 1h4M12 5V3m-2 6 5 4-5 3z"/>', () => {
         if (state.timer) {
           return;
         }
-        state.mode = "task";
-        state.selectedTask = task.id;
-        state.selectedStep = step?.id || "";
-        startTimer();
+        startTimer(task.id, step?.id || "");
         $("focus-heading").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
       }, "focus-item-button");
       button.dataset.taskId = task.id;
@@ -554,6 +1149,7 @@
     }
     const deletePath = '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/>';
     function renderSteps(task, panel) {
+      task = state.tasks.find((entry) => entry.id === task.id);
       panel.replaceChildren();
       const heading = document.createElement("h3");
       heading.className = "panel-heading";
@@ -574,19 +1170,19 @@
         const actions = document.createElement("div");
         actions.className = "task-actions";
         actions.append(focusButton(task, step), iconButton(`删除步骤：${step.text}`, deletePath, () => {
-          task.steps = task.steps.filter((s) => s.id !== step.id);
-          if (state.selectedTask === task.id && state.selectedStep === step.id) {
-            state.selectedStep = "";
-          }
-          save();
+          if (!edit((next) => {
+            const target = next.tasks.find((entry) => entry.id === task.id);
+            target.steps = target.steps.filter((s) => s.id !== step.id);
+            if (next.selectedTask === task.id && next.selectedStep === step.id) next.selectedStep = "";
+          })) return;
           renderSteps(task, panel);
           renderTaskOptions();
           renderTaskCount();
           renderTimer();
           panel.querySelector(".step-form input").focus();
         }, "delete-btn"));
-        row.append(completionControl(step, () => row.classList.toggle("is-done", step.done)), text, actions);
-        li.append(row, notesField(step, "详情", "添加想法、链接或具体做法…"));
+        row.append(completionControl(step, task.id, step.id, (done) => row.classList.toggle("is-done", done)), text, actions);
+        li.append(row);
         list.append(li);
       }
       const form = document.createElement("form");
@@ -611,8 +1207,9 @@
           input.reportValidity();
           return;
         }
-        task.steps.push({ id: uid(), text, done: false, notes: "" });
-        save();
+        if (!edit((next) => {
+          next.tasks.find((entry) => entry.id === task.id).steps.push({ id: uid(), text, done: false, notes: "" });
+        })) return;
         renderSteps(task, panel);
         renderTaskOptions();
         renderTaskCount();
@@ -620,11 +1217,15 @@
         panel.querySelector(".step-form input").focus();
       });
       input.addEventListener("input", () => input.setCustomValidity(""));
-      panel.append(heading, list, form, notesField(task, "任务备注", "记录这件事的背景或想法…"));
+      panel.append(deadlineField(task, task.id), heading, list, form, notesField(task, task.id, "", "任务备注", "记录这件事的背景或想法…"));
     }
     function renderTasks() {
       $("task-list").replaceChildren();
-      for (const task of state.tasks) {
+      for (const view of ["all", "active", "completed"]) {
+        $("tasks-" + view).setAttribute("aria-pressed", String(taskView === view));
+      }
+      const tasks = state.tasks.filter((task) => taskView === "all" || task.done === (taskView === "completed"));
+      for (const task of tasks) {
         const li = document.createElement("li");
         li.className = "task";
         li.dataset.taskId = task.id;
@@ -650,7 +1251,7 @@
         text.textContent = task.text;
         const progress = document.createElement("span");
         progress.className = "task-progress";
-        copy.append(text, progress);
+        copy.append(text, progress, deadlineBadge(task.id));
         title.append(copy);
         title.insertAdjacentHTML("beforeend", '<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>');
         title.addEventListener("click", () => {
@@ -666,17 +1267,24 @@
         const actions = document.createElement("div");
         actions.className = "task-actions";
         const remove = iconButton(`删除：${task.text}`, deletePath, () => {
-          state.tasks = state.tasks.filter((t) => t.id !== task.id);
+          if (!edit((next) => {
+            next.tasks = next.tasks.filter((t) => t.id !== task.id);
+            if (next.selectedTask === task.id) {
+              next.selectedTask = "";
+              next.selectedStep = "";
+            }
+          })) return;
           expandedTasks.delete(task.id);
-          if (state.selectedTask === task.id) {
-            state.selectedTask = "";
-            state.selectedStep = "";
-          }
-          save();
           render();
         }, "delete-btn");
         actions.append(focusButton(task), remove);
-        row.append(completionControl(task, () => row.classList.toggle("is-done", task.done)), title, actions);
+        row.append(completionControl(task, task.id, "", (done) => {
+          row.classList.toggle("is-done", done);
+          if (taskView !== "all") {
+            renderTasks();
+            $("tasks-" + taskView).focus();
+          }
+        }), title, actions);
         renderSteps(task, panel);
         li.append(row, panel);
         $("task-list").append(li);
@@ -686,13 +1294,19 @@
     function renderTaskCount() {
       const done = state.tasks.filter((t) => t.done).length;
       $("task-count").textContent = `${done} / ${state.tasks.length} 已完成`;
-      $("tasks-empty").hidden = state.tasks.length > 0;
+      $("tasks-empty").hidden = $("task-list").children.length > 0;
+      $("tasks-empty").textContent = taskView === "completed"
+        ? "还没有已完成的任务。每一点进展都值得记录。"
+        : taskView === "active" && state.tasks.length
+          ? "待办都完成了，给自己一点休息时间。"
+          : "留一点空白。准备好时，添加第一件事。";
       for (const li of $("task-list").children) {
         const task = state.tasks.find((t) => t.id === li.dataset.taskId);
         const progress = li.querySelector(".task-progress");
         progress.textContent = task.steps.length ? `${task.steps.filter((s) => s.done).length} / ${task.steps.length} 步骤` : "";
         progress.hidden = task.steps.length === 0;
       }
+      renderDeadlines();
     }
     function renderTaskOptions() {
       const select = $("focus-task");
@@ -751,20 +1365,37 @@
     function renderTimer() {
       const active = Boolean(state.timer);
       const running = state.timer?.status === "running";
-      const ms = remaining();
+      const resting = state.timer?.kind === "break";
+      const prompt = !active && state.breakPrompt;
+      const restFinished = prompt === "finished";
+      const ms = restFinished ? 0 : remaining();
       const seconds = Math.ceil(ms / 1000);
       $("time").textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
       $("ring-progress").style.strokeDashoffset = String(603.186 * (1 - ms / (state.timer?.total || state.duration * 60000)));
-      $("timer-status").textContent = active ? (running ? "专注进行中" : "已暂停") : "准备就绪";
-      $("timer-caption").textContent = active ? (running ? "不急，一点一点向前" : "歇一口气，随时继续") : "给自己一段不被打扰的时间";
-      $("start-text").textContent = active ? (running ? "暂停专注" : "继续专注") : "开始专注";
+      $("timer-status").textContent = active ? (running ? resting ? "休息中" : "专注进行中" : "已暂停") : restFinished ? "休息时间到了" : "准备就绪";
+      $("timer-caption").textContent = restFinished ? "不急，按自己的节奏来。" : resting ? "给自己一点缓冲时间" : active ? (running ? "不急，一点一点向前" : "歇一口气，随时继续") : "给自己一段不被打扰的时间";
+      $("start-text").textContent = active ? (running ? resting ? "暂停休息" : "暂停专注" : resting ? "继续休息" : "继续专注") : "开始专注";
       $("start").disabled = !active && state.mode === "task" && !focusTarget();
+      $("start").hidden = Boolean(prompt);
       $("reset").disabled = !active;
+      $("reset").hidden = resting || Boolean(prompt);
       $("finish").hidden = !active;
+      $("finish").textContent = resting ? "结束休息" : "结束并记录";
+      $("rest-prompt").hidden = !prompt;
+      $("rest-message").textContent = restFinished
+        ? "休息时间到了。你可以继续，也可以再歇一会儿。"
+        : "这段专注完成了。要歇一会儿吗？";
+      $("take-break").textContent = restFinished ? "再休息 5 分钟" : "休息 5 分钟";
+      $("skip-break").hidden = restFinished;
+      $("next-focus").hidden = !restFinished;
+      $("next-focus").disabled = state.mode === "task" && !focusTarget();
+      $("stop-today").hidden = !restFinished;
       $("free-tab").disabled = active;
       $("task-tab").disabled = active;
       $("focus-task").disabled = active;
-      $("focus-target").hidden = !active;
+      $("focus-label").disabled = resting;
+      $("duration-controls").hidden = resting || restFinished;
+      $("focus-target").hidden = !active || resting;
       $("focus-target").textContent = active ? state.timer.label : "";
       for (const button of document.querySelectorAll(".focus-item-button")) {
         button.disabled = active || !focusTarget(button.dataset.taskId, button.dataset.stepId);
@@ -774,6 +1405,7 @@
         button.setAttribute("aria-pressed", String(Number(button.dataset.minutes) === state.duration));
       }
       document.title = active ? `${$("time").textContent} · Little Focus` : "Little Focus · 待办与番茄钟";
+      renderSupport();
     }
     function render() {
       renderTasks();
@@ -788,26 +1420,45 @@
       $("task-panel").hidden = free;
       $("focus-label").value = state.label;
       renderTimer();
+      if (settingsOpen && !editorDirty) resetMottoEditor();
     }
-    function startTimer() {
+    function startTimer(taskId, stepId = "") {
       if (state.timer) {
         return;
       }
-      const target = focusTarget();
-      if (state.mode === "task" && !target) {
+      const next = structuredClone(state);
+      if (taskId) {
+        next.mode = "task";
+        next.selectedTask = taskId;
+        next.selectedStep = stepId;
+      }
+      const target = focusTarget(next.selectedTask, next.selectedStep);
+      if (next.mode === "task" && !target) {
         notify("先选择一条未完成的待办或步骤。");
         return;
       }
       const total = state.duration * 60000;
-      state.timer = {
-        id: uid(), status: "running", total, remaining: total, endAt: clockNow() + total,
-        taskId: state.mode === "task" ? target.task.id : "",
-        stepId: state.mode === "task" ? target.step?.id || "" : "",
-        label: state.mode === "task"
+      delete next.breakPrompt;
+      next.timer = {
+        id: uid(), kind: "focus", status: "running", total, remaining: total, endAt: clockNow() + total,
+        taskId: next.mode === "task" ? target.task.id : "",
+        stepId: next.mode === "task" ? target.step?.id || "" : "",
+        label: next.mode === "task"
           ? target.step ? `${target.task.text} › ${target.step.text}` : target.task.text
           : state.label.trim() || "自由专注"
       };
-      save();
+      if (!save(next)) return;
+      render();
+    }
+    function startBreak() {
+      if (state.timer) return;
+      if (!edit((next) => {
+        delete next.breakPrompt;
+        next.timer = {
+          id: uid(), kind: "break", status: "running", total: 300000, remaining: 300000,
+          endAt: clockNow() + 300000, taskId: "", stepId: "", label: "休息"
+        };
+      })) return;
       render();
     }
     function finishTimer(completed) {
@@ -815,26 +1466,35 @@
         return;
       }
       const timer = state.timer;
-      if (!state.history.some((h) => h.id === timer.id)) {
-        state.history.push({
+      const resting = timer.kind === "break";
+      const elapsed = completed ? timer.total : Math.max(0, timer.total - remaining());
+      const next = structuredClone(state);
+      if (!resting && !next.history.some((h) => h.id === timer.id)) {
+        next.history.push({
           id: timer.id, label: timer.label, taskId: timer.taskId, stepId: timer.stepId,
-          elapsed: completed ? timer.total : Math.max(0, timer.total - remaining()),
+          elapsed,
           endedAt: completed ? timer.endAt : clockNow(), completed
         });
       }
-      state.timer = null;
-      save();
+      next.timer = null;
+      if (completed) next.breakPrompt = resting ? "finished" : "offer";
+      else delete next.breakPrompt;
+      if (!save(next)) {
+        blockedTimer = timer.id;
+        return;
+      }
       render();
       if (!storageFailed && !$("notice").classList.contains("error")) {
-        notify(completed ? "这段专注完成了。休息一下，做得很好。" : "已记录这段专注。每一点投入都有意义。");
+        if (!completed) notify(resting ? "休息已结束，随时可以再歇一会儿。" : `已记录 ${minutesFormat(elapsed)}。随时可以回来。`);
       }
     }
     function tick() {
+      if (deadlineDay !== localDate()) renderDeadlines();
       if (CLOUD && (!cloudReady || cloudFailure)) {
         renderTimer();
         return;
       }
-      if (state.timer?.status === "running" && remaining() <= 0) {
+      if (state.timer?.status === "running" && remaining() <= 0 && blockedTimer !== state.timer.id) {
         finishTimer(true);
       } else {
         renderTimer();
@@ -848,18 +1508,24 @@
         $("new-task").reportValidity();
         return;
       }
-      state.tasks.push(newTask(text));
-      save();
+      if (!edit((next) => { next.tasks.push(newTask(text)); })) return;
       $("new-task").value = "";
+      if (taskView === "completed") taskView = "active";
       render();
       $("new-task").focus();
     });
     $("new-task").addEventListener("input", () => $("new-task").setCustomValidity(""));
+    for (const view of ["all", "active", "completed"]) {
+      $("tasks-" + view).addEventListener("click", () => {
+        taskView = view;
+        renderTasks();
+        renderTimer();
+      });
+    }
     for (const mode of ["free", "task"]) {
       $(mode + "-tab").addEventListener("click", () => {
         if (!state.timer) {
-          state.mode = mode;
-          save();
+          if (!edit((next) => { next.mode = mode; })) return;
           render();
         }
       });
@@ -873,24 +1539,23 @@
       });
     }
     $("focus-label").addEventListener("input", () => {
-      state.label = $("focus-label").value;
-      if (state.timer && !state.timer.taskId) {
-        state.timer.label = state.label.trim() || "自由专注";
-      }
-      save();
+      if (!edit((next) => {
+        next.label = $("focus-label").value;
+        if (next.timer && next.timer.kind !== "break" && !next.timer.taskId) next.timer.label = next.label.trim() || "自由专注";
+      })) $("focus-label").value = state.label;
     });
     $("focus-task").addEventListener("change", () => {
       const option = $("focus-task").selectedOptions[0];
-      state.selectedTask = option?.dataset.taskId || "";
-      state.selectedStep = option?.dataset.stepId || "";
-      save();
+      if (!edit((next) => {
+        next.selectedTask = option?.dataset.taskId || "";
+        next.selectedStep = option?.dataset.stepId || "";
+      })) renderTaskOptions();
       renderTimer();
     });
     for (const button of document.querySelectorAll("[data-minutes]")) {
       button.addEventListener("click", () => {
         if (!state.timer) {
-          state.duration = Number(button.dataset.minutes);
-          save();
+          if (!edit((next) => { next.duration = Number(button.dataset.minutes); })) return;
           renderTimer();
         }
       });
@@ -904,14 +1569,15 @@
         finishTimer(true);
         return;
       }
-      if (state.timer.status === "running") {
-        state.timer.remaining = remaining();
-        state.timer.status = "paused";
-      } else {
-        state.timer.endAt = clockNow() + state.timer.remaining;
-        state.timer.status = "running";
-      }
-      save();
+      if (!edit((next) => {
+        if (next.timer.status === "running") {
+          next.timer.remaining = remaining();
+          next.timer.status = "paused";
+        } else {
+          next.timer.endAt = clockNow() + next.timer.remaining;
+          next.timer.status = "running";
+        }
+      })) return;
       renderTimer();
     });
     $("reset").addEventListener("click", () => {
@@ -925,12 +1591,119 @@
       if (!confirm("重置计时？本次专注不会记录到历史。")) {
         return;
       }
-      state.timer = null;
-      save();
+      if (!edit((next) => { next.timer = null; })) return;
       render();
     });
     $("finish").addEventListener("click", () => finishTimer(state.timer?.status === "running" && remaining() <= 0));
+    $("take-break").addEventListener("click", startBreak);
+    for (const id of ["skip-break", "stop-today"]) {
+      $(id).addEventListener("click", () => {
+        if (state.timer) return;
+        if (!edit((next) => { delete next.breakPrompt; })) return;
+        render();
+      });
+    }
+    $("next-focus").addEventListener("click", () => startTimer());
+    $("motto-settings-open").addEventListener("click", openMottoSettings);
+    $("settings-back").addEventListener("click", () => {
+      settingsOpen = false;
+      $("settings-view").hidden = true;
+      $("home-view").hidden = false;
+      if (editorDirty && !$("notice").classList.contains("error")) notify("格言编辑尚未保存，返回设置可继续；保存后才会同步。", true);
+      $("motto-settings-open").focus();
+    });
+    $("motto-add").addEventListener("click", () => {
+      if (editorItems.length >= 200) {
+        editorFailure = "最多 200 条格言，请先删除不需要的条目。";
+        updateEditorStatus();
+        return;
+      }
+      editorItems.push({ id: uid(), pool: "focus", text: "" });
+      preserveEditor();
+      renderMottoEditor();
+      $("motto-list").querySelectorAll("textarea")[$("motto-list").querySelectorAll("textarea").length - 1].focus();
+    });
+    $("motto-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!sameState(mottos(), editorBase)) {
+        editorFailure = "句库已在其他页面或设备变更，未覆盖。请先导出编辑草稿，再加载当前句库并重新修改。";
+        updateEditorStatus();
+        return;
+      }
+      if (!edit((next) => { next.mottos = structuredClone(editorItems); })) {
+        editorFailure = $("notice").textContent;
+        updateEditorStatus();
+        return;
+      }
+      editorBase = structuredClone(mottos());
+      // Keep the input snapshot if browser persistence failed; cloud drafts are handled by save().
+      if (storageFailed || $("notice").classList.contains("error")) {
+        editorFailure = $("notice").textContent;
+        updateEditorStatus();
+      } else {
+        removeEditorDraft();
+        editorDirty = false;
+        editorFailure = "";
+      }
+      renderSupport(true);
+      updateEditorStatus();
+    });
+    $("motto-reset-editor").addEventListener("click", () => {
+      if (editorDirty && !confirm("放弃当前编辑并加载当前句库？可先导出编辑草稿。")) return;
+      removeEditorDraft();
+      resetMottoEditor();
+    });
+    $("motto-export-editor").addEventListener("click", () => {
+      downloadBackup(JSON.stringify({ ...state, mottos: editorItems }));
+    });
+    $("motto-draft-open").addEventListener("click", () => {
+      if (editorDirty) preserveEditor();
+      loadEditorDraft($("motto-draft-select").value);
+    });
+    $("motto-draft-discard").addEventListener("click", () => {
+      const key = $("motto-draft-select").value;
+      if (!key.startsWith(EDITOR_PREFIX) || !confirm("永久丢弃所选格言编辑草稿？请先导出备份。")) return;
+      try {
+        localStorage.removeItem(key);
+        if (key === editorKey) editorKey = "";
+      } catch (error) {
+        console.error("Unable to discard motto editor draft", error);
+        editorFailure = "无法丢弃所选草稿，原始内容仍保留。";
+      }
+      updateEditorStatus();
+    });
+    $("quote-next").addEventListener("click", () => {
+      const pool = supportPool();
+      const entries = poolMottos(pool);
+      const index = entries.findIndex((entry) => entry.id === support[pool].id);
+      const entry = availableQuote(pool, index + 1);
+      if (!entry) return;
+      support[pool] = { window: quoteWindow(), id: entry.id, text: entry.text };
+      saveSupport();
+      renderSupport(true);
+    });
+    $("suggestion-next").addEventListener("click", () => {
+      support.suggestion = (support.suggestion + 1) % restSuggestions.length;
+      saveSupport();
+      renderSupport();
+    });
+    $("suggestion-skip").addEventListener("click", () => {
+      if (!state.timer || state.timer.kind !== "break") return;
+      support.skipId = state.timer.id;
+      saveSupport();
+      renderSupport();
+    });
     window.addEventListener("storage", (event) => {
+      if (settingsOpen && (event.key === null || event.key.startsWith(EDITOR_PREFIX))) updateEditorStatus();
+      if (event.key === SUPPORT_KEY || event.key === null) {
+        const frozenSelection = state.timer && state.timer.kind !== "break" ? support.focus : null;
+        support = loadSupport();
+        if (frozenSelection) support.focus = frozenSelection;
+        renderSupport();
+      }
+      if (CLOUD && (event.key === null || event.key === DRAFT_KEY || event.key.startsWith(DRAFT_PREFIX))) {
+        updateDraftOptions();
+      }
       if (event.key === STORAGE_KEY || event.key === null) {
         if (CLOUD) {
           if (!cloudBusy && !cloudPending && !cloudFlight && !cloudFailure) {
@@ -943,14 +1716,19 @@
         tick();
       }
     });
-    $("export-backup").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    function downloadBackup(content) {
+      const blob = new Blob([content], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = `little-focus-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    $("export-backup").addEventListener("click", () => downloadBackup(JSON.stringify(state)));
+    $("clear-history").addEventListener("click", () => {
+      if (!confirm("清空所有历史？此操作无法撤销，请先导出 JSON 备份。")) return;
+      if (edit((next) => { next.history = []; })) renderHistory();
     });
     $("import-backup").addEventListener("click", () => $("backup-file").click());
     $("backup-file").addEventListener("change", async () => {
@@ -959,39 +1737,58 @@
         return;
       }
       try {
-        if (file.size > 2 * 1024 * 1024) {
+        if (file.size > MAX_REQUEST_BYTES) {
           throw new Error("备份超过 2 MB，无法导入。");
         }
-        const imported = JSON.parse(await file.text());
+        const decoded = JSON.parse(await file.text());
+        const imported = decoded?.state ?? decoded;
         if (!validState(imported)) {
           throw new Error("备份格式无效，当前数据未更改。");
         }
-        if (!confirm("导入任务、步骤和历史？相同 ID 保留现有内容，不导入正在进行的计时。")) {
+        if (!confirm("导入任务、步骤和历史？相同 ID 保留现有内容，不导入正在进行的计时。有格言句库时可另行确认恢复。")) {
           return;
         }
-        if (CLOUD && (!cloudReady || cloudFailure)) {
+        if (CLOUD && (!cloudReady || (cloudFailure && !cloudRejected))) {
           throw new Error("请先恢复云端连接，再导入备份。");
         }
         normalize(imported);
-        const tasks = new Set(state.tasks.map((task) => task.id));
-        const history = new Set(state.history.map((entry) => entry.id));
+        const next = structuredClone(state);
+        const tasks = new Map(next.tasks.map((task) => [task.id, task]));
+        const history = new Set(next.history.map((entry) => entry.id));
         let added = 0;
+        let stepsAdded = 0;
         for (const task of imported.tasks) {
           if (!tasks.has(task.id)) {
-            state.tasks.push(task);
-            tasks.add(task.id);
+            next.tasks.push(task);
+            tasks.set(task.id, task);
             added++;
+            stepsAdded += task.steps.length;
+          } else {
+            const existing = tasks.get(task.id);
+            const steps = new Set(existing.steps.map((step) => step.id));
+            for (const step of task.steps) {
+              if (!steps.has(step.id)) {
+                existing.steps.push(step);
+                steps.add(step.id);
+                stepsAdded++;
+              }
+            }
           }
         }
         for (const entry of imported.history) {
           if (!history.has(entry.id)) {
-            state.history.push(entry);
+            next.history.push(entry);
             history.add(entry.id);
           }
         }
-        save();
+        if (imported.mottos !== undefined && confirm("同时用备份中的格言句库替换当前句库（包括删除记录和空句库）？取消则只导入任务与历史。")) {
+          next.mottos = imported.mottos;
+        }
+        if (!save(next)) return;
         render();
-        notify(`已导入 ${added} 条任务及新增历史。已有 ID 的内容保持不变。`);
+        if (!$("notice").classList.contains("error")) {
+          notify(`已导入 ${added} 条任务、${stepsAdded} 个步骤及新增历史。已有 ID 的内容保持不变。`);
+        }
       } catch (error) {
         console.error("Backup import failed", error);
         notify(error.message, true);
@@ -1000,7 +1797,9 @@
       }
     });
     $("cloud-retry").addEventListener("click", () => {
+      if (cloudBusy || cloudReading) return;
       cloudFailure = "";
+      cloudRejected = false;
       if (!cloudReady) {
         void refreshCloud(true);
       } else {
@@ -1012,15 +1811,65 @@
       updateCloudStatus();
     });
     $("cloud-reload").addEventListener("click", async () => {
-      if (!confirm("丢弃本机未同步更改并加载云端？请先导出 JSON 备份。")) {
+      if (cloudBusy || cloudReading) return;
+      if (!confirm("丢弃当前查看的未同步更改并加载云端？其他草稿保留。请先导出 JSON 备份。")) {
         return;
       }
+      const pending = cloudPending;
+      const flight = cloudFlight;
+      const ready = cloudReady;
       cloudPending = null;
       cloudFlight = null;
       cloudFailure = "";
       cloudReady = false;
-      preserveDraft();
-      await refreshCloud(true);
+      if (await refreshCloud(true, false)) {
+        removeDraft(pending);
+        removeDraft(flight);
+      } else {
+        cloudPending = pending;
+        cloudFlight = flight;
+        cloudReady = ready;
+      }
+      updateCloudStatus();
+    });
+    $("draft-open").addEventListener("click", () => {
+      if (cloudBusy || cloudReading) return;
+      try {
+        if ((cloudPending || cloudFlight) && !preserveDraft()) return;
+        openDraft($("draft-select").value);
+      } catch (error) {
+        console.error("Unable to open draft", error);
+        notify(error.message, true);
+      }
+      updateCloudStatus();
+    });
+    $("draft-export").addEventListener("click", () => {
+      try {
+        const raw = localStorage.getItem($("draft-select").value);
+        if (raw === null) throw new Error("所选草稿已不存在。");
+        downloadBackup(raw);
+      } catch (error) {
+        console.error("Unable to export draft", error);
+        notify(error.message, true);
+      }
+    });
+    $("draft-discard").addEventListener("click", () => {
+      if (cloudBusy || cloudReading) return;
+      try {
+        const key = $("draft-select").value;
+        if ([cloudPending, cloudFlight].some((draft) => draft && (key === DRAFT_PREFIX + draft.mutationId
+          || (key === DRAFT_KEY && legacyDraft?.draft.mutationId === draft.mutationId)))) {
+          notify("这是当前查看的草稿。请先导出备份，再使用“加载云端版本”明确丢弃。", true);
+          return;
+        }
+        const raw = localStorage.getItem(key);
+        if (raw === null || !confirm("永久丢弃所选草稿？请先导出；其他草稿不会删除。")) return;
+        if (localStorage.getItem(key) === raw) localStorage.removeItem(key);
+        updateDraftOptions();
+      } catch (error) {
+        console.error("Unable to discard draft", error);
+        notify("无法丢弃所选草稿，原数据仍保留。", true);
+      }
     });
     $("logout").addEventListener("click", async () => {
       if (cloudPending || cloudFlight || cloudBusy) {
@@ -1040,6 +1889,12 @@
         void refreshCloud();
       }
       tick();
+    });
+    window.addEventListener("beforeunload", (event) => {
+      if (editorDirty) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
     });
     $("today").textContent = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" });
     render();

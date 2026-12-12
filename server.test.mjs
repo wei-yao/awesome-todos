@@ -7,6 +7,10 @@ import * as client from "openid-client";
 import { PGlite } from "@electric-sql/pglite";
 import { createApp, validState } from "./server.mjs";
 import { createPostgresStore } from "./store.mjs";
+import { readFile } from "node:fs/promises";
+import { createContext, runInContext } from "node:vm";
+
+const supportScript = await readFile(new URL("./support-content.js", import.meta.url), "utf8");
 
 const state = () => ({
   tasks: [{ id: "task", text: "Task", done: false, notes: "Task notes",
@@ -187,6 +191,8 @@ test("PostgreSQL stores data, rejects stale versions, and makes retries idempote
     assert.deepEqual(await store.read(), { revision: 0, state: null, last_write: null });
     const id = randomUUID();
     assert.deepEqual(await store.write(0, id, state()), { revision: 1 });
+    assert.equal(await store.write(0, id, { ...state(), label: "Different payload" }), null);
+    assert.equal(await store.write(1, id, { ...state(), label: "Different payload" }), null);
     assert.deepEqual((await store.read()).state, state());
     assert.deepEqual(await store.write(0, id, state()), { revision: 1 });
     assert.equal(await store.write(0, randomUUID(), state()), null);
@@ -354,6 +360,19 @@ test("Railway OIDC, owner-only access, CSRF, persistence, conflicts and logout",
       const nonce = html.match(/<script nonce="([^"]+)"/)[1];
       assert.ok(result.headers.get("content-security-policy").includes(`'nonce-${nonce}'`));
       assert.ok(!html.includes(identity.secret));
+      const scripts = [...html.matchAll(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/g)];
+      assert.equal(scripts.length, 2);
+      assert.ok(scripts.every((match) => match[1] === nonce));
+      assert.equal(scripts[0][2], supportScript);
+      assert.ok(!html.includes('src="./support-content.js"'));
+      const context = createContext({ window: {} });
+      runInContext(scripts[0][2], context);
+      assert.equal(context.window.LITTLE_FOCUS_SUPPORT.groups.length, 3);
+      assert.equal(context.window.LITTLE_FOCUS_SUPPORT.rest.length, 6);
+      assert.equal(context.window.LITTLE_FOCUS_SUPPORT.suggestions.length, 3);
+      assert.equal(result.headers.get("cache-control"), "no-store");
+      assert.equal((await request("/support-content.js")).status, 404);
+      assert.equal((await request("/support-content.js", { headers: { Cookie: cookie } })).status, 404);
     });
     await t.test("cloud state survives requests and stale-device writes are refused", async () =>
     {
@@ -373,6 +392,132 @@ test("Railway OIDC, owner-only access, CSRF, persistence, conflicts and logout",
       assert.ok(Number.isFinite(remote.serverTime));
       assert.equal((await post("/api/state", { ...body, state: { ...state(), tasks: [null] } }, cookie)).status, 400);
       assert.equal((await post("/api/state", body, cookie, "https://attacker.example")).status, 403);
+    });
+    await t.test("task and step deadlines persist while invalid calendar dates cannot alter stored state", async () =>
+    {
+      const before = await store.read();
+      const value = state();
+      value.tasks[0].dueDate = "2028-02-29";
+      value.tasks[0].steps[0].dueDate = "2028-03-01";
+      const body = { revision: before.revision, mutationId: randomUUID(), state: value };
+      assert.equal((await post("/api/state", body, cookie)).status, 200);
+      const saved = await (await request("/api/state", { headers: { Cookie: cookie } })).json();
+      assert.deepEqual(saved.state, value);
+      const stored = await store.read();
+      for (const step of [false, true])
+      {
+        const invalid = structuredClone(value);
+        (step ? invalid.tasks[0].steps[0] : invalid.tasks[0]).dueDate = "2026-02-30";
+        assert.equal((await post("/api/state", {
+          revision: saved.revision, mutationId: randomUUID(), state: invalid
+        }, cookie)).status, 400);
+        assert.deepEqual(await store.read(), stored);
+      }
+    });
+    await t.test("focus and break lifecycle states persist with strict validation and unchanged history", async () =>
+    {
+      const value = state();
+      const timer = { id: "rest", kind: "break", label: "休息", taskId: "", stepId: "",
+        status: "running", total: 300000, remaining: 300000, endAt: Date.now() + 300000 };
+      for (const stage of [
+        { ...value, breakPrompt: "offer" },
+        { ...value, timer },
+        { ...value, timer: { ...timer, status: "paused", remaining: 120000 } },
+        { ...value, breakPrompt: "finished" },
+        value
+      ])
+      {
+        const before = await store.read();
+        assert.equal((await post("/api/state", {
+          revision: before.revision, mutationId: randomUUID(), state: stage
+        }, cookie)).status, 200);
+        const stored = await store.read();
+        assert.deepEqual(stored.state, stage);
+        for (const invalid of [
+          { ...value, breakPrompt: "invalid" }, { ...value, timer, breakPrompt: "offer" },
+          { ...value, timer: { ...timer, total: 900000 } },
+          { ...value, timer: { ...timer, taskId: "task" } }
+        ])
+        {
+          assert.equal((await post("/api/state", {
+            revision: stored.revision, mutationId: randomUUID(), state: invalid
+          }, cookie)).status, 400);
+          assert.deepEqual(await store.read(), stored);
+        }
+      }
+    });
+    await t.test("all focus presets persist running and paused timers; unsupported durations remain rejected", async () =>
+    {
+      for (const minutes of [15, 25, 30, 45, 50])
+      {
+        const value = { ...state(), duration: minutes, timer: {
+          id: `focus-${minutes}`, kind: "focus", label: "Focus", taskId: "", stepId: "",
+          status: "running", total: minutes * 60000, remaining: minutes * 60000, endAt: Date.now() + minutes * 60000
+        } };
+        for (const status of ["running", "paused"])
+        {
+          const before = await store.read();
+          value.timer.status = status;
+          assert.equal((await post("/api/state", {
+            revision: before.revision, mutationId: randomUUID(), state: value
+          }, cookie)).status, 200);
+          assert.deepEqual((await (await request("/api/state", { headers: { Cookie: cookie } })).json()).state, value);
+        }
+        const saved = await store.read();
+        for (const invalid of [
+          { ...value, duration: 20 },
+          { ...value, timer: { ...value.timer, total: 1200000, remaining: 1200000 } }
+        ])
+        {
+          assert.equal((await post("/api/state", {
+            revision: saved.revision, mutationId: randomUUID(), state: invalid
+          }, cookie)).status, 400);
+          assert.deepEqual(await store.read(), saved);
+        }
+      }
+    });
+    await t.test("account motto libraries persist, reject invalid input and conflicts, and preserve empty deletion", async () =>
+    {
+      const value = { ...state(), mottos: [{ id: "mine", pool: "focus", text: "<b>Pure text</b>" },
+        { id: "rest", pool: "rest", text: "Take a pause" }] };
+      const before = await store.read();
+      const body = { revision: before.revision, mutationId: randomUUID(), state: value };
+      assert.equal((await post("/api/state", body, cookie)).status, 200);
+      const loaded = await (await request("/api/state", { headers: { Cookie: cookie } })).json();
+      assert.deepEqual(loaded.state.mottos, value.mottos);
+      for (const mottos of [null, [null], [value.mottos[0], value.mottos[0]],
+        [{ id: "", pool: "focus", text: "Hi" }], [{ id: "a", pool: "bad", text: "Hi" }],
+        [{ id: "a", pool: "focus", text: " " }], [{ id: "a", pool: "focus", text: "x".repeat(201) }],
+        [{ id: "a", pool: "focus", text: "Fine", source: "CPT" }],
+        Array.from({ length: 201 }, (_, i) => ({ id: String(i), pool: "rest", text: "Hi" }))])
+      {
+        assert.equal((await post("/api/state", {
+          revision: loaded.revision, mutationId: randomUUID(), state: { ...value, mottos }
+        }, cookie)).status, 400);
+        assert.deepEqual((await store.read()).state.mottos, value.mottos);
+      }
+      assert.equal((await post("/api/state", { ...body, mutationId: randomUUID(), state: { ...value, mottos: [] } }, cookie)).status, 409);
+      assert.equal((await post("/api/state", {
+        revision: loaded.revision, mutationId: randomUUID(), state: { ...value, mottos: [] }
+      }, cookie)).status, 200);
+      assert.deepEqual((await store.read()).state.mottos, []);
+    });
+    await t.test("request size includes the entire UTF-8 envelope at the exact 2 MiB boundary", async () =>
+    {
+      const before = await store.read();
+      const body = { revision: before.revision, mutationId: randomUUID(), state: state(), padding: "中" };
+      body.padding += "x".repeat(2 * 1024 * 1024 - Buffer.byteLength(JSON.stringify(body)));
+      assert.equal(Buffer.byteLength(JSON.stringify(body)), 2 * 1024 * 1024);
+      const accepted = await post("/api/state", body, cookie);
+      assert.equal(accepted.status, 200);
+      const revision = (await accepted.json()).revision;
+      const oversized = { ...body, padding: body.padding + "x" };
+      assert.equal((await post("/api/state", oversized, cookie)).status, 413);
+      assert.equal((await store.read()).revision, revision);
+      assert.deepEqual((await store.read()).state, state());
+      const different = { ...body, padding: "", state: { ...state(), label: "different" } };
+      assert.equal((await post("/api/state", different, cookie)).status, 409);
+      assert.equal((await store.read()).revision, revision);
     });
     await t.test("logout revokes the previous cookie", async () =>
     {

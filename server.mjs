@@ -7,15 +7,24 @@ import * as client from "openid-client";
 const digest = (text) => createHash("sha256").update(text).digest();
 const text = (value, max) => typeof value === "string" && value.length <= max;
 const optionalText = (value, max) => value === undefined || text(value, max);
+const validDueDate = (value) => value === undefined || value === ""
+  || (typeof value === "string" && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)
+    && Number.isFinite(Date.parse(value + "T00:00:00Z"))
+    && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value);
 const finite = (value) => Number.isFinite(value) && value >= 0;
 const unique = (items) => new Set(items.map((item) => item?.id)).size === items.length;
+const validMottos = (items) => Array.isArray(items) && items.length <= 200 && unique(items)
+  && items.every((entry) => entry && text(entry.id, 128) && entry.id.length > 0
+    && ["focus", "rest"].includes(entry.pool) && text(entry.text, 200) && entry.text.trim().length > 0
+    && Object.keys(entry).every((key) => ["id", "pool", "text"].includes(key)));
 const item = (value) => value && text(value.id, 128) && value.id.length > 0
   && text(value.text, 200) && value.text.trim().length > 0
-  && typeof value.done === "boolean" && optionalText(value.notes, 4000);
+  && typeof value.done === "boolean" && optionalText(value.notes, 4000) && validDueDate(value.dueDate);
 
 export function validState(value)
 {
   return Boolean(value && Array.isArray(value.tasks) && value.tasks.length <= 1000 && unique(value.tasks)
+    && (value.mottos === undefined || validMottos(value.mottos))
     && value.tasks.every((task) => item(task) && (task.steps === undefined
       || (Array.isArray(task.steps) && task.steps.length <= 500 && task.steps.every(item) && unique(task.steps))))
     && Array.isArray(value.history) && value.history.length <= 20000
@@ -23,10 +32,15 @@ export function validState(value)
       && optionalText(entry.taskId, 128) && optionalText(entry.stepId, 128)
       && finite(entry.elapsed) && finite(entry.endedAt) && typeof entry.completed === "boolean")
     && unique(value.history) && ["free", "task"].includes(value.mode) && text(value.label, 200)
-    && text(value.selectedTask, 128) && optionalText(value.selectedStep, 128) && [15, 25, 50].includes(value.duration)
+    && text(value.selectedTask, 128) && optionalText(value.selectedStep, 128) && [15, 25, 30, 45, 50].includes(value.duration)
+    && (value.breakPrompt === undefined || ["offer", "finished"].includes(value.breakPrompt))
+    && !(value.timer && value.breakPrompt !== undefined)
     && (value.timer === null || (value.timer && text(value.timer.id, 128) && value.timer.id.length > 0
       && text(value.timer.label, 405) && text(value.timer.taskId, 128) && optionalText(value.timer.stepId, 128)
-      && ["running", "paused"].includes(value.timer.status) && [900000, 1500000, 3000000].includes(value.timer.total)
+      && ["running", "paused"].includes(value.timer.status)
+      && (value.timer.kind === "break"
+        ? value.timer.total === 300000 && value.timer.taskId === "" && (value.timer.stepId === undefined || value.timer.stepId === "")
+        : (value.timer.kind === undefined || value.timer.kind === "focus") && [900000, 1500000, 1800000, 2700000, 3000000].includes(value.timer.total))
       && finite(value.timer.remaining) && value.timer.remaining <= value.timer.total && finite(value.timer.endAt))));
 }
 
@@ -74,11 +88,11 @@ async function readJson(request)
 const loginPage = `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>登录 · Little Focus</title>
-<style> :root{font:15px/1.6 system-ui,sans-serif;color-scheme:light dark;color:#30312e;background:#f7f7f2}
+<style> :root{font:15px/1.6 system-ui,sans-serif;color-scheme:light;--background:#f7f7f2;--surface:#fffefa;--ink:#30312e;--muted:#696b61;--accent:#586b48;--primary:#586b48;--on-primary:#ffffff;--primary-hover:#60754f;--danger:#a52b2b;color:var(--ink);background:var(--background)}
 *{box-sizing:border-box}main{max-width:360px;margin:15vh auto;padding:28px}h1{font-size:28px;letter-spacing:-1px}
-p{color:#798271;font-size:14px}.login{display:block;font:inherit;text-align:center;border-radius:10px;padding:12px;margin-top:24px;background:#586b48;color:white;text-decoration:none}
-.login:focus-visible{outline:2px solid #586b48;outline-offset:4px}#error{color:#b24d43;min-height:24px}
-@media(prefers-color-scheme:dark){:root{color:#e1e5da;background:#1d211c}p{color:#a5bc8d}}
+p{color:var(--muted);font-size:14px}.login{display:block;font:inherit;text-align:center;border-radius:10px;padding:12px;margin-top:24px;background:var(--primary);color:var(--on-primary);text-decoration:none}
+.login:hover{background:var(--primary-hover)}.login:focus-visible{outline:2px solid var(--accent);outline-offset:4px}#error{color:var(--danger);min-height:24px}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--background:#181818;--surface:#242424;--ink:#ededed;--muted:#b5b5b5;--accent:#a5c6b0;--primary:#dedede;--on-primary:#202020;--primary-hover:#ffffff;--danger:#ffaaaa}}
 </style></head><body><main><p>LITTLE FOCUS</p><h1>给自己一点专注。</h1><p>私人空间，仅允许你的账号登录。</p>
 <a id="login" class="login" href="/auth/login">使用 Railway 登录</a>
 <p>仅验证身份，不申请项目管理权限。</p><p id="error" role="alert">{{ERROR}}</p></main></body></html>`;
@@ -127,6 +141,7 @@ export async function createApp({ store, origin, ownerId, oidc, logger = console
   const flowTTL = 10 * 60 * 1000;
   const rateWindow = 15 * 60 * 1000;
   const appPage = await readFile(new URL("./index.html", import.meta.url), "utf8");
+  const supportScript = await readFile(new URL("./support-content.js", import.meta.url), "utf8");
   function cookie(request, name)
   {
     return request.headers.cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith(name + "="))?.slice(name.length + 1);
@@ -207,6 +222,7 @@ export async function createApp({ store, origin, ownerId, oidc, logger = console
       else if (path === "/" && request.method === "GET")
       {
         const html = (session ? appPage.replace('"use strict";', '"use strict"; window.LITTLE_FOCUS_CLOUD = true;') : loginPage.replace("{{ERROR}}", ""))
+          .replace('<script src="./support-content.js"></script>', () => `<script>${supportScript.replaceAll("</script", "<\\/script")}</script>`)
           .replaceAll("<script>", `<script nonce="${nonce}">`).replaceAll("<style>", `<style nonce="${nonce}">`);
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end(html);
